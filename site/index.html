@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MCP-Sentinel — Autonomous Security Auditor for MCP</title>
+  <meta name="description" content="Production-grade security auditor for Model Context Protocol (MCP) server configurations and client manifests. Static analysis, dynamic auditing, OSV supply-chain checks, SARIF 2.1.0, and CycloneDX v1.6 SBOMs." />
+  <meta name="author" content="Akarsh Sujay Kumar" />
+  <meta name="copyright" content="Copyright © 2026 Akarsh Sujay Kumar. All rights reserved." />
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --bg-elevated: #111820;
+      --bg-card: #141c26;
+      --border: #243041;
+      --border-strong: #33455c;
+      --text: #e6edf3;
+      --muted: #93a1b3;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.12);
+      --green: #3fb950;
+      --green-soft: rgba(63, 185, 80, 0.12);
+      --critical: #f85149;
+      --critical-soft: rgba(248, 81, 73, 0.14);
+      --high: #f0883e;
+      --high-soft: rgba(240, 136, 62, 0.14);
+      --medium: #d29922;
+      --medium-soft: rgba(210, 153, 34, 0.14);
+      --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background:
+        radial-gradient(circle at 20% 0%, rgba(56, 189, 248, 0.08), transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(248, 81, 73, 0.06), transparent 36%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Nav */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(11, 15, 20, 0.86);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      gap: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+    }
+    .brand:hover { text-decoration: none; }
+    .brand-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+      font-family: var(--mono);
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .version-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+    }
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      font-size: 14px;
+    }
+    nav a { color: var(--muted); }
+    nav a:hover { color: var(--text); text-decoration: none; }
+    .nav-cta {
+      padding: 6px 14px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      color: var(--text) !important;
+      font-weight: 500;
+    }
+    .nav-cta:hover { border-color: var(--accent); }
+
+    /* Hero */
+    .hero {
+      padding: 76px 0 60px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--accent);
+      background: var(--accent-soft);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+    h1 {
+      font-size: clamp(32px, 5.2vw, 54px);
+      line-height: 1.1;
+      letter-spacing: -0.025em;
+      margin: 0 auto 18px;
+      max-width: 820px;
+    }
+    .subtitle {
+      font-size: clamp(16px, 2vw, 19px);
+      color: var(--muted);
+      max-width: 680px;
+      margin: 0 auto 30px;
+    }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 36px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+    .btn:hover { text-decoration: none; border-color: var(--accent); transform: translateY(-1px); }
+    .btn-primary {
+      background: var(--accent);
+      color: #061018;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { filter: brightness(1.08); }
+
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    .stat-chip {
+      padding: 5px 11px;
+      border-radius: 6px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .stat-chip strong { color: var(--text); }
+
+    /* Sections */
+    section {
+      padding: 64px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    section:last-of-type { border-bottom: none; }
+    .section-head {
+      max-width: 680px;
+      margin-bottom: 32px;
+    }
+    h2 {
+      font-size: 28px;
+      letter-spacing: -0.02em;
+      margin: 0 0 10px;
+    }
+    .section-desc {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+
+    /* Grids & Cards */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+    }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+    }
+    .card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card ul {
+      margin: 12px 0 0;
+      padding-left: 18px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+    .card li { margin-bottom: 6px; }
+    .card-do { border-top: 3px solid var(--green); }
+    .card-dont { border-top: 3px solid var(--high); }
+
+    /* Code blocks */
+    .code-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 16px;
+    }
+    .code-box {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .code-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 14px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .copy-btn {
+      background: transparent;
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+    pre {
+      margin: 0;
+      padding: 14px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #d6e2f0;
+    }
+
+    /* Rule Table */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .filter-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active,
+    .filter-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+      background: var(--accent-soft);
+    }
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-card);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      text-align: left;
+    }
+    th, td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tr:last-child td { border-bottom: none; }
+    th {
+      background: var(--bg-elevated);
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .rule-id {
+      font-family: var(--mono);
+      font-weight: 700;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .sev {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .sev-CRITICAL { color: var(--critical); background: var(--critical-soft); border-color: rgba(248, 81, 73, 0.35); }
+    .sev-HIGH { color: var(--high); background: var(--high-soft); border-color: rgba(240, 136, 62, 0.35); }
+    .sev-MEDIUM { color: var(--medium); background: var(--medium-soft); border-color: rgba(210, 153, 34, 0.35); }
+    .standards { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+    /* Report Showcase */
+    .report-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .report-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .report-frame-wrap {
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f6f8fa;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+    }
+    iframe.report-frame {
+      width: 100%;
+      height: 540px;
+      border: 0;
+      display: block;
+      background: #f6f8fa;
+    }
+
+    /* License */
+    .license-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--critical);
+      border-radius: 10px;
+      padding: 22px 24px;
+    }
+    .license-card h3 { margin: 0 0 8px; }
+    .license-card p { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+    .license-card p:last-child { margin-bottom: 0; }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-elevated);
+      padding: 36px 0;
+      margin-top: 24px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13.5px;
+    }
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px;
+      margin-bottom: 14px;
+    }
+    .footer-links a { color: var(--muted); }
+    .footer-links a:hover { color: var(--text); }
+    .copyright {
+      color: var(--text);
+      font-weight: 600;
+      margin: 0 0 6px;
+    }
+    .legal-note {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      nav a:not(.nav-cta) { display: none; }
+      .hero { padding: 52px 0 42px; }
+      iframe.report-frame { height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <span class="brand-icon" aria-hidden="true">MS</span>
+        <span>MCP-Sentinel</span>
+        <span class="version-pill">v0.1.0</span>
+      </a>
+      <nav aria-label="Primary navigation">
+        <a href="#capabilities">Capabilities</a>
+        <a href="#rules">Rules</a>
+        <a href="#quickstart">Quick Start</a>
+        <a href="#report">Sample Report</a>
+        <a href="#license">License</a>
+        <a class="nav-cta" href="https://github.com/A-Sujay-K/mcp-audit-tool" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow">Model Context Protocol Security Auditor &bull; Python 3.11+</div>
+        <h1>Audit MCP servers and client manifests before they expose your stack.</h1>
+        <p class="subtitle">
+          MCP-Sentinel discovers Claude Desktop, Cursor, VS Code, Windsurf, and repository
+          <code>mcp.json</code> configurations—checking for leaked secrets, shell wrappers,
+          prompt injection, supply-chain CVEs, and manifest drift.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary" href="./report.html">View Live Sample Report</a>
+          <a class="btn" href="https://github.com/A-Sujay-K/mcp-audit-tool" target="_blank" rel="noopener noreferrer">View Source on GitHub</a>
+          <a class="btn" href="https://github.com/A-Sujay-K/mcp-audit-tool/releases/tag/v0.1.0" target="_blank" rel="noopener noreferrer">Release v0.1.0</a>
+        </div>
+        <div class="badges" aria-label="Project specifications">
+          <span class="stat-chip"><strong>16</strong> Security Rules</span>
+          <span class="stat-chip"><strong>OASIS SARIF</strong> 2.1.0</span>
+          <span class="stat-chip"><strong>CycloneDX</strong> 1.6 SBOM</span>
+          <span class="stat-chip"><strong>OSV.dev</strong> Supply Chain API</span>
+          <span class="stat-chip"><strong>Proprietary</strong> All Rights Reserved</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities">
+      <div class="container">
+        <div class="section-head">
+          <h2>Capabilities</h2>
+          <p class="section-desc">Built for CI/CD quality gates, GitHub Code Scanning, and local developer security audits with zero external CDN dependencies in exported HTML reports.</p>
+        </div>
+        <div class="grid-3">
+          <article class="card">
+            <h3>Client Configuration Discovery</h3>
+            <p>Auto-discovers and parses manifests for Claude Desktop, Cursor, VS Code, Windsurf, and workspace <code>mcp.json</code> files across stdio, SSE, and streamable-HTTP transports.</p>
+          </article>
+          <article class="card">
+            <h3>Static Manifest Analysis</h3>
+            <p>Detects hardcoded secrets (Shannon entropy + regexes), interactive shell wrappers, broad filesystem root access, unpinned packages, and Damerau-Levenshtein typosquatting.</p>
+          </article>
+          <article class="card">
+            <h3>Prompt Injection &amp; Cloaking</h3>
+            <p>Flags zero-width invisible Unicode characters, bidirectional text overrides (RLO), instruction smuggling, and cross-server tool shadowing collisions.</p>
+          </article>
+          <article class="card">
+            <h3>Dynamic Protocol Auditing</h3>
+            <p>Evaluates live MCP endpoints for plaintext HTTP, DNS rebinding / Host header permissiveness, missing auth / OAuth 2.1, manifest drift, and safe canary reflection.</p>
+          </article>
+          <article class="card">
+            <h3>Supply Chain Security</h3>
+            <p>Queries the live OSV.dev REST batch API for known CVEs/GHSAs in declared dependencies and emits CycloneDX v1.6 JSON SBOM documents.</p>
+          </article>
+          <article class="card">
+            <h3>Multi-Format Reporting</h3>
+            <p>Exports terminal tables, JSON, GitHub-Flavored Markdown, OASIS SARIF 2.1.0 for GitHub Code Scanning, and self-contained zero-CDN HTML audit reports.</p>
+          </article>
+        </div>
+
+        <div class="grid-2" style="margin-top: 16px;">
+          <article class="card card-do">
+            <h3>What MCP-Sentinel Does</h3>
+            <ul>
+              <li>Runs genuine static parser analysis and live protocol checks with deterministic SHA-256 fingerprints.</li>
+              <li>Supports autonomous watch mode (<code>mcp-sentinel watch</code>) with GitHub Issues sync and auto-closure on remediation.</li>
+              <li>Enforces configurable CI quality gates via <code>--fail-on</code> severity thresholds.</li>
+            </ul>
+          </article>
+          <article class="card card-dont">
+            <h3>What MCP-Sentinel Does NOT Do</h3>
+            <ul>
+              <li>No destructive exploitation: canary probes use benign sentinel strings and strictly require <code>--i-have-authorization</code>.</li>
+              <li>No fabricated or mock findings in production scans.</li>
+              <li>No silent modification of user configuration files.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="rules">
+      <div class="container">
+        <div class="section-head">
+          <h2>Rule Catalog</h2>
+          <p class="section-desc">All 16 implemented rules mapped to CWE and OWASP LLM standards.</p>
+        </div>
+
+        <div class="filter-bar" role="group" aria-label="Filter rules by severity">
+          <button class="filter-btn active" data-filter="ALL" type="button">All (16)</button>
+          <button class="filter-btn" data-filter="CRITICAL" type="button">Critical (2)</button>
+          <button class="filter-btn" data-filter="HIGH" type="button">High (11)</button>
+          <button class="filter-btn" data-filter="MEDIUM" type="button">Medium (3)</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rule ID</th>
+                <th>Name</th>
+                <th>Severity</th>
+                <th>Standards</th>
+              </tr>
+            </thead>
+            <tbody id="rules-body">
+              <tr data-sev="CRITICAL"><td class="rule-id">MCP-SEC-001</td><td>Hardcoded Secret in Environment or Arguments</td><td><span class="sev sev-CRITICAL">CRITICAL</span></td><td class="standards">CWE-798, OWASP LLM06</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-002</td><td>Dangerous Shell Wrapper Execution</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-78, OWASP LLM02</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-003</td><td>Broad Filesystem Root Access</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-22, CWE-552, OWASP LLM02</td></tr>
+              <tr data-sev="MEDIUM"><td class="rule-id">MCP-SEC-004</td><td>Unpinned Package Execution</td><td><span class="sev sev-MEDIUM">MEDIUM</span></td><td class="standards">CWE-829, OWASP LLM05</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-005</td><td>Potential Package Typosquatting</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-829, OWASP LLM05</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-006</td><td>Zero-Width &amp; Invisible Unicode Characters</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-116, OWASP LLM01</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-007</td><td>Bidirectional Text Override</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-116, OWASP LLM01</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-008</td><td>Prompt Injection / Instruction Smuggling</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-74, OWASP LLM01</td></tr>
+              <tr data-sev="MEDIUM"><td class="rule-id">MCP-SEC-009</td><td>Tool Shadowing &amp; Namespace Hijacking</td><td><span class="sev sev-MEDIUM">MEDIUM</span></td><td class="standards">CWE-699, OWASP LLM02</td></tr>
+              <tr data-sev="MEDIUM"><td class="rule-id">MCP-SEC-010</td><td>Over-Permissive String Parameter Schema</td><td><span class="sev sev-MEDIUM">MEDIUM</span></td><td class="standards">CWE-20, OWASP LLM02</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-011</td><td>Insecure Transport Protocol</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-319, OWASP LLM06</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-012</td><td>DNS Rebinding / Host Header Permissiveness</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-942, CWE-346</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-013</td><td>Missing Authentication / Insecure Auth Flow</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-306, OWASP LLM06</td></tr>
+              <tr data-sev="CRITICAL"><td class="rule-id">MCP-SEC-014</td><td>Manifest Drift ("Rug Pull")</td><td><span class="sev sev-CRITICAL">CRITICAL</span></td><td class="standards">CWE-353, OWASP LLM05</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-015</td><td>Canary Input Reflection / Execution Sink</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-20, CWE-22, CWE-78</td></tr>
+              <tr data-sev="HIGH"><td class="rule-id">MCP-SEC-016</td><td>Known Vulnerability in Declared Dependency</td><td><span class="sev sev-HIGH">HIGH</span></td><td class="standards">CWE-1395, OWASP LLM05</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <div class="container">
+        <div class="section-head">
+          <h2>Quick Start</h2>
+          <p class="section-desc">Install from source with <code>uv</code> and run scans, export SARIF/HTML reports, or generate a CycloneDX v1.6 SBOM.</p>
+        </div>
+        <div class="code-grid">
+          <div class="code-box">
+            <div class="code-head">
+              <span>Install from source (uv)</span>
+              <button class="copy-btn" type="button" data-copy="git clone https://github.com/A-Sujay-K/mcp-audit-tool.git&#10;cd mcp-audit-tool&#10;uv venv --python 3.11&#10;uv pip install -e .">Copy</button>
+            </div>
+            <pre><code>git clone https://github.com/A-Sujay-K/mcp-audit-tool.git
+cd mcp-audit-tool
+uv venv --python 3.11
+uv pip install -e .</code></pre>
+          </div>
+          <div class="code-box">
+            <div class="code-head">
+              <span>Scan &amp; export reports</span>
+              <button class="copy-btn" type="button" data-copy="uv run --no-sync mcp-sentinel scan ./mcp.json&#10;uv run --no-sync mcp-sentinel scan ./mcp.json --format sarif -o audit-results.sarif&#10;uv run --no-sync mcp-sentinel scan ./mcp.json --format html -o audit-report.html">Copy</button>
+            </div>
+            <pre><code>uv run --no-sync mcp-sentinel scan ./mcp.json
+uv run --no-sync mcp-sentinel scan ./mcp.json --format sarif -o audit-results.sarif
+uv run --no-sync mcp-sentinel scan ./mcp.json --format html -o audit-report.html</code></pre>
+          </div>
+          <div class="code-box">
+            <div class="code-head">
+              <span>CI quality gate &amp; CycloneDX SBOM</span>
+              <button class="copy-btn" type="button" data-copy="uv run --no-sync mcp-sentinel scan ./mcp.json --fail-on HIGH&#10;uv run --no-sync mcp-sentinel sbom --output cyclonedx-sbom.json">Copy</button>
+            </div>
+            <pre><code>uv run --no-sync mcp-sentinel scan ./mcp.json --fail-on HIGH
+uv run --no-sync mcp-sentinel sbom --output cyclonedx-sbom.json</code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="report">
+      <div class="container">
+        <div class="section-head">
+          <h2>Live Sample HTML Audit Report</h2>
+          <p class="section-desc">
+            Generated automatically during every GitHub Pages deployment by running
+            <code>mcp-sentinel scan tests/fixtures/sample_vuln_config.json</code> against the repository's synthetic vulnerable fixture.
+          </p>
+        </div>
+
+        <div class="report-toolbar">
+          <span class="stat-chip">Source Fixture: <strong>tests/fixtures/sample_vuln_config.json</strong></span>
+          <div class="report-links">
+            <a class="btn btn-primary" href="./report.html">Open Full HTML Report</a>
+            <a class="btn" href="./report.sarif">SARIF 2.1.0</a>
+            <a class="btn" href="./report.json">JSON Output</a>
+          </div>
+        </div>
+
+        <div class="report-frame-wrap">
+          <iframe class="report-frame" src="./report.html" title="MCP-Sentinel Live Sample HTML Audit Report" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
+    <section id="license">
+      <div class="container">
+        <div class="license-card">
+          <h3>Proprietary Software &mdash; All Rights Reserved</h3>
+          <p>
+            <strong>Copyright &copy; <span class="js-year">2026</span> Akarsh Sujay Kumar. All rights reserved.</strong>
+          </p>
+          <p>
+            This software is source-available strictly for personal evaluation, academic assessment, and non-commercial security verification.
+            Copying, modification, rebranding, redistribution, sublicensing, or commercial deployment requires prior written authorization from the copyright holder.
+          </p>
+          <p>
+            Licensing &amp; permission inquiries:
+            <a href="mailto:akarshsujaykumar.23is@saividya.ac.in">akarshsujaykumar.23is@saividya.ac.in</a>
+            &bull;
+            <a href="https://github.com/A-Sujay-K/mcp-audit-tool/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">Full LICENSE Terms</a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-links">
+        <a href="https://github.com/A-Sujay-K/mcp-audit-tool" target="_blank" rel="noopener noreferrer">Repository</a>
+        <a href="https://github.com/A-Sujay-K/mcp-audit-tool/blob/main/docs/threat_model.md" target="_blank" rel="noopener noreferrer">Threat Model</a>
+        <a href="https://github.com/A-Sujay-K/mcp-audit-tool/blob/main/SECURITY.md" target="_blank" rel="noopener noreferrer">Security Policy</a>
+        <a href="https://github.com/A-Sujay-K/mcp-audit-tool/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">License</a>
+        <a href="./report.html">Sample Report</a>
+      </div>
+      <p class="copyright">&copy; <span class="js-year">2026</span> Akarsh Sujay Kumar. All rights reserved.</p>
+      <p class="legal-note">MCP-Sentinel &bull; Proprietary Software &bull; Unauthorized copying or commercial redistribution is strictly prohibited.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var year = String(new Date().getFullYear());
+      document.querySelectorAll(".js-year").forEach(function (el) {
+        el.textContent = year;
+      });
+
+      var filterButtons = document.querySelectorAll(".filter-btn");
+      var rows = document.querySelectorAll("#rules-body tr");
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var filter = btn.getAttribute("data-filter");
+          filterButtons.forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          rows.forEach(function (row) {
+            row.style.display = (filter === "ALL" || row.getAttribute("data-sev") === filter) ? "" : "none";
+          });
+        });
+      });
+
+      document.querySelectorAll(".copy-btn").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var text = btn.getAttribute("data-copy") || "";
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () {
+              var prev = btn.textContent;
+              btn.textContent = "Copied";
+              setTimeout(function () { btn.textContent = prev; }, 1400);
+            });
+          }
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

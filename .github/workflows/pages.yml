@@ -1,0 +1,86 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "src/mcp_sentinel/**"
+      - "tests/fixtures/sample_vuln_config.json"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build showcase site & sample report
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          version: "latest"
+
+      - name: Set up Python & virtual environment
+        run: uv venv --python 3.11
+
+      - name: Install mcp-sentinel
+        run: uv pip install -e .
+
+      - name: Build static site and generate live sample reports
+        shell: bash
+        run: |
+          mkdir -p _site
+          cp site/index.html _site/index.html
+          touch _site/.nojekyll
+
+          # Exit code 1 means findings met the HIGH threshold (expected for sample_vuln_config.json)
+          set +e
+          uv run --no-sync mcp-sentinel scan tests/fixtures/sample_vuln_config.json --format html --output _site/report.html
+          rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then exit "$rc"; fi
+
+          uv run --no-sync mcp-sentinel scan tests/fixtures/sample_vuln_config.json --format sarif --output _site/report.sarif
+          rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then exit "$rc"; fi
+
+          uv run --no-sync mcp-sentinel scan tests/fixtures/sample_vuln_config.json --format json --output _site/report.json
+          rc=$?
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then exit "$rc"; fi
+          set -e
+
+          test -s _site/index.html
+          test -s _site/report.html
+          test -s _site/report.sarif
+          test -s _site/report.json
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
