@@ -1,6 +1,7 @@
 # MCP-Sentinel
 
 [![CI](https://github.com/A-Sujay-K/mcp-audit-tool/actions/workflows/ci.yml/badge.svg)](https://github.com/A-Sujay-K/mcp-audit-tool/actions/workflows/ci.yml)
+[![Pages](https://github.com/A-Sujay-K/mcp-audit-tool/actions/workflows/pages.yml/badge.svg)](https://a-sujay-k.github.io/mcp-audit-tool/)
 [![License: All Rights Reserved](https://img.shields.io/badge/License-All_Rights_Reserved-red.svg)](LICENSE)
 [![Copyright: © 2026](https://img.shields.io/badge/Copyright-%C2%A9_2026_Akarsh_Sujay_Kumar-lightgrey.svg)](LICENSE)
 [![Python: 3.11+](https://img.shields.io/badge/python-3.11%20%7C%203.12%20%7C%203.13-blue)](https://www.python.org/)
@@ -8,6 +9,8 @@
 [![Checked with mypy](https://img.shields.io/badge/mypy-strict-blue)](https://mypy-lang.org/)
 
 Autonomous, production-grade security auditor for **Model Context Protocol (MCP)** server configurations and client manifests.
+
+**Website & Live Sample Report:** [a-sujay-k.github.io/mcp-audit-tool](https://a-sujay-k.github.io/mcp-audit-tool/) · [Sample HTML Report](https://a-sujay-k.github.io/mcp-audit-tool/report.html) · [SARIF 2.1.0](https://a-sujay-k.github.io/mcp-audit-tool/report.sarif)
 
 ---
 

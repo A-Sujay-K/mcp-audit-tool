@@ -30,6 +30,12 @@ dependencies = [
     "jinja2>=3.1.0",
 ]
 
+[project.urls]
+Homepage = "https://a-sujay-k.github.io/mcp-audit-tool/"
+Documentation = "https://a-sujay-k.github.io/mcp-audit-tool/"
+Repository = "https://github.com/A-Sujay-K/mcp-audit-tool"
+Issues = "https://github.com/A-Sujay-K/mcp-audit-tool/issues"
+
 [project.scripts]
 mcp-sentinel = "mcp_sentinel.cli:app"
 
