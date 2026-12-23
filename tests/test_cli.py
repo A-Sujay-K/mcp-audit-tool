@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+
 from typer.testing import CliRunner
 
 from mcp_sentinel.cli import app
@@ -19,6 +20,19 @@ def test_cli_scan_empty(tmp_path: Path) -> None:
     result = runner.invoke(app, ["scan", str(empty_dir)])
     assert result.exit_code == 0
     assert "No MCP client configuration targets discovered" in result.stdout
+
+
+def test_cli_scan_empty_writes_sarif_output(tmp_path: Path) -> None:
+    empty_dir = tmp_path / "empty_dir"
+    empty_dir.mkdir()
+    out_file = tmp_path / "audit-results.sarif"
+    result = runner.invoke(app, ["scan", str(empty_dir), "--format", "sarif", "-o", str(out_file)])
+    assert result.exit_code == 0
+    assert "No MCP client configuration targets discovered" in result.stdout
+    assert out_file.exists()
+    data = json.loads(out_file.read_text(encoding="utf-8"))
+    assert data["version"] == "2.1.0"
+    assert data["runs"][0]["results"] == []
 
 
 def test_cli_scan_with_findings(tmp_path: Path) -> None:

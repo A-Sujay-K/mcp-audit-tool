@@ -22,18 +22,18 @@ jobs:
         with:
           version: "latest"
 
-      - name: Set up Python
-        run: uv python install 3.11
+      - name: Set up Python & virtual environment
+        run: uv venv --python 3.11
 
       - name: Install mcp-sentinel
-        run: uv pip install --system -e .
+        run: uv pip install -e .
 
       - name: Run MCP-Sentinel Security Audit
         run: |
-          mcp-sentinel scan . --format sarif --output audit-results.sarif || true
+          uv run --no-sync mcp-sentinel scan . --format sarif --output audit-results.sarif || true
 
       - name: Upload SARIF to GitHub Code Scanning
-        uses: github/codeql-action/upload-sarif@v3
-        if: always()
+        uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && hashFiles('audit-results.sarif') != '' }}
         with:
           sarif_file: audit-results.sarif

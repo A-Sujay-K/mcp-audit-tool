@@ -37,54 +37,8 @@ def version() -> None:
     print_banner(__version__)
 
 
-@app.command()
-def scan(
-    paths: Annotated[
-        list[Path] | None,
-        typer.Argument(help="Explicit paths to MCP configuration files or project directories."),
-    ] = None,
-    output: Annotated[
-        Path | None,
-        typer.Option("--output", "-o", help="Path to write the audit report file."),
-    ] = None,
-    format_type: Annotated[
-        str,
-        typer.Option(
-            "--format", "-f", help="Report output format: table, json, sarif, markdown, html."
-        ),
-    ] = "table",
-    fail_on: Annotated[
-        str,
-        typer.Option(
-            "--fail-on",
-            help="Exit with non-zero status if findings meet or exceed severity: CRITICAL, HIGH, MEDIUM, LOW.",
-        ),
-    ] = "HIGH",
-) -> None:
-    """Performs static security analysis on discovered or explicitly specified MCP client configurations."""
-    print_banner(__version__)
-
-    targets = discover_targets(paths)
-    if not targets:
-        console.print("[yellow]No MCP client configuration targets discovered.[/yellow]")
-        raise typer.Exit(code=0)
-
-    console.print(
-        f"[bold green]Discovered {len(targets)} MCP server target(s). Running static analysis...[/bold green]\n"
-    )
-
-    registry = RuleRegistry()
-    raw_findings = registry.run_static_scan(targets=targets)
-
-    report = ScanReport(
-        version=__version__,
-        timestamp=datetime.now(UTC).isoformat(),
-        targets_scanned=len(targets),
-        findings=raw_findings,
-    )
-    report.recompute_summary()
-
-    # Formatted rendering
+def _emit_report(report: ScanReport, format_type: str, output: Path | None) -> None:
+    """Renders or writes a ScanReport in the requested format."""
     fmt = format_type.lower()
     if fmt == "json":
         json_output = json.dumps(report.model_dump(), indent=2)
@@ -115,7 +69,6 @@ def scan(
         else:
             print(html_output)
     else:
-        # Default table output
         print_findings_table(report)
         print()
         print_summary(report)
@@ -123,6 +76,65 @@ def scan(
         if output:
             output.write_text(json.dumps(report.model_dump(), indent=2), encoding="utf-8")
             console.print(f"\n[green]Detailed report saved to {output}[/green]")
+
+
+@app.command()
+def scan(
+    paths: Annotated[
+        list[Path] | None,
+        typer.Argument(help="Explicit paths to MCP configuration files or project directories."),
+    ] = None,
+    output: Annotated[
+        Path | None,
+        typer.Option("--output", "-o", help="Path to write the audit report file."),
+    ] = None,
+    format_type: Annotated[
+        str,
+        typer.Option(
+            "--format", "-f", help="Report output format: table, json, sarif, markdown, html."
+        ),
+    ] = "table",
+    fail_on: Annotated[
+        str,
+        typer.Option(
+            "--fail-on",
+            help="Exit with non-zero status if findings meet or exceed severity: CRITICAL, HIGH, MEDIUM, LOW.",
+        ),
+    ] = "HIGH",
+) -> None:
+    """Performs static security analysis on discovered or explicitly specified MCP client configurations."""
+    print_banner(__version__)
+
+    targets = discover_targets(paths)
+    if not targets:
+        console.print("[yellow]No MCP client configuration targets discovered.[/yellow]")
+        if output:
+            empty_report = ScanReport(
+                version=__version__,
+                timestamp=datetime.now(UTC).isoformat(),
+                targets_scanned=0,
+                findings=[],
+            )
+            empty_report.recompute_summary()
+            _emit_report(empty_report, format_type, output)
+        raise typer.Exit(code=0)
+
+    console.print(
+        f"[bold green]Discovered {len(targets)} MCP server target(s). Running static analysis...[/bold green]\n"
+    )
+
+    registry = RuleRegistry()
+    raw_findings = registry.run_static_scan(targets=targets)
+
+    report = ScanReport(
+        version=__version__,
+        timestamp=datetime.now(UTC).isoformat(),
+        targets_scanned=len(targets),
+        findings=raw_findings,
+    )
+    report.recompute_summary()
+
+    _emit_report(report, format_type, output)
 
     # Check failure threshold
     try:
